@@ -1,0 +1,84 @@
+# Step 1: Import libraries
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import nltk
+from nltk.sentiment import SentimentIntensityAnalyzer
+
+# Download VADER lexicon
+nltk.download('vader_lexicon')
+
+# Step 2: Upload dataset in Google Colab
+from google.colab import files
+uploaded = files.upload()
+
+# Read CSV file
+filename = list(uploaded.keys())[0]
+df = pd.read_csv(filename)
+print("Dataset loaded successfully!")
+print(df.head())
+
+# Step 3: Check column name
+print("\nColumns in dataset:")
+print(df.columns)
+
+# Step 4: Remove missing values
+df = df.dropna(subset=['clean_text'])
+# Convert text to string
+df['clean_text'] = df['clean_text'].astype(str)
+
+# Step 5: Create Sentiment Analyzer
+sia = SentimentIntensityAnalyzer()
+
+# Step 6: Calculate sentiment score
+def get_sentiment(text):
+    score = sia.polarity_scores(text)['compound']
+    if score >= 0.05:
+        return 'Positive'
+    elif score <= -0.05:
+        return 'Negative'
+    else:
+        return 'Neutral'
+
+# Step 7: Apply sentiment analysis
+df['Sentiment'] = df['clean_text'].apply(get_sentiment)
+
+# Step 8: Display results
+print("\nSentiment Analysis Results:")
+print(df[['clean_text', 'Sentiment']])
+
+# Step 9: Count sentiments
+sentiment_counts = df['Sentiment'].value_counts()
+print("\nSentiment Distribution:")
+print(sentiment_counts)
+
+# Step 10: Visualize sentiment distribution
+plt.figure(figsize=(7, 5))
+sns.barplot(
+    x=sentiment_counts.index,
+    y=sentiment_counts.values
+)
+plt.title("Social Media Sentiment Distribution")
+plt.xlabel("Sentiment")
+plt.ylabel("Number of Posts")
+plt.show()
+
+# Step 11: Pie chart
+plt.figure(figsize=(6, 6))
+plt.pie(
+    sentiment_counts.values,
+    labels=sentiment_counts.index,
+    autopct='%1.1f%%',
+    startangle=90
+)
+plt.title("Percentage of Social Media Sentiments")
+plt.show()
+
+# Step 12: Save results
+df.to_csv("sentiment_analysis_results.csv", index=False)
+print("\nAnalysis completed successfully!")
+print("Results saved as sentiment_analysis_results.csv")
+
+
+dataset:
+https://www.kaggle.com/datasets/kashishparmar02/social-media-sentiments-analysis-dataset/data?utm_source=chatgpt.com
