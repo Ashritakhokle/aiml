@@ -1,0 +1,303 @@
+# SOCIAL MEDIA DATA COLLECTION AND EXPLORATION
+
+# 1. Import Libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+print("Libraries imported successfully!")
+
+# 2. Load Dataset
+
+# Change the filename only if your uploaded file has a different name
+df = pd.read_csv("/content/TTL_PAGE.csv")
+
+print("\n= DATASET INFORMATION =")
+print("Rows:", df.shape[0])
+print("Columns:", df.shape[1])
+
+print("\nFirst 5 Records:")
+display(df.head())
+
+# 3. Data Cleaning
+
+# Remove rows where Date is missing
+df = df[df['Date'].notna()].copy()
+
+# Convert Date into proper date format
+df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+
+print("\n AFTER CLEANING ")
+print("Rows:", df.shape[0])
+print("Columns:", df.shape[1])
+
+# 4. Check Missing Values
+
+print("\n MISSING VALUES ")
+
+missing = df.isnull().sum()
+print("Total missing values:", missing.sum())
+
+print("\nColumns having missing values:")
+display(missing[missing > 0].head(10))
+
+# 5. Check Duplicate Records
+
+print("\n DUPLICATE RECORDS ")
+
+print("Duplicate rows:", df.duplicated().sum())
+
+# 6. Select Important Social Media Metrics
+
+columns = [
+    'Date',
+    'Lifetime Total Likes',
+    'Daily New Likes',
+    'Daily Unlikes',
+    'Daily Page Engaged Users',
+    'Daily Total Reach',
+    'Daily Total Impressions',
+    'Daily Positive Feedback From Users - like',
+    'Daily Positive Feedback From Users - comment'
+]
+
+# Keep only columns which actually exist in the dataset
+available_columns = [col for col in columns if col in df.columns]
+
+social = df[available_columns].copy()
+
+# 7. Convert Numerical Columns
+
+for col in available_columns:
+    if col != 'Date':
+        social[col] = pd.to_numeric(social[col], errors='coerce')
+
+
+print("\n IMPORTANT SOCIAL MEDIA DATA ")
+display(social.head())
+
+# 8. Basic Statistical Analysis
+
+print("\n BASIC STATISTICS ")
+
+display(social.describe())
+
+# 9. 4 V's OF BIG DATA
+
+print("\n 4 V's OF BIG DATA ")
+
+# VOLUME
+print("\n1. VOLUME")
+print("Number of records:", df.shape[0])
+print("Number of attributes:", df.shape[1])
+print("Total data values:", df.shape[0] * df.shape[1])
+
+# VELOCITY
+print("\n2. VELOCITY")
+print("Data starts:", social['Date'].min().date())
+print("Data ends:", social['Date'].max().date())
+print("Number of daily records:", len(social))
+
+# VARIETY
+print("\n3. VARIETY")
+print("Dataset contains different types of information such as:")
+print("- Likes")
+print("- Comments")
+print("- Engagement")
+print("- Reach")
+print("- Impressions")
+print("- Demographics")
+print("- Geographic information")
+
+# VERACITY
+print("\n4. VERACITY")
+print("Missing values:", df.isnull().sum().sum())
+print("Duplicate rows:", df.duplicated().sum())
+print("Invalid dates:", df['Date'].isnull().sum())
+
+
+# 10. ENGAGEMENT ANALYSIS
+
+print("\n ENGAGEMENT ANALYSIS ")
+
+if 'Daily Page Engaged Users' in social.columns:
+
+    print("Maximum Daily Engagement:",
+          social['Daily Page Engaged Users'].max())
+
+    print("Average Daily Engagement:",
+          round(social['Daily Page Engaged Users'].mean(), 2))
+
+# 11. TOP 5 ENGAGEMENT DAYS
+
+if 'Daily Page Engaged Users' in social.columns:
+
+    print("\n TOP 5 ENGAGEMENT DAYS ")
+
+    top_days = social.sort_values(
+        'Daily Page Engaged Users',
+        ascending=False
+    ).head(5)
+
+    display(top_days)
+
+
+# 12. GRAPH 1 - ENGAGEMENT OVER TIME
+
+if 'Daily Page Engaged Users' in social.columns:
+
+    plt.figure(figsize=(10,5))
+
+    plt.plot(
+        social['Date'],
+        social['Daily Page Engaged Users'],
+        marker='o'
+    )
+
+    plt.title("Daily Social Media Engagement")
+    plt.xlabel("Date")
+    plt.ylabel("Engaged Users")
+    plt.xticks(rotation=45)
+    plt.grid(True)
+
+    plt.show()
+
+
+# 13. GRAPH 2 - LIKES AND COMMENTS
+
+like_col = 'Daily Positive Feedback From Users - like'
+comment_col = 'Daily Positive Feedback From Users - comment'
+
+if like_col in social.columns and comment_col in social.columns:
+
+    plt.figure(figsize=(10,5))
+
+    plt.plot(
+        social['Date'],
+        social[like_col],
+        marker='o',
+        label='Likes'
+    )
+
+    plt.plot(
+        social['Date'],
+        social[comment_col],
+        marker='o',
+        label='Comments'
+    )
+
+    plt.title("Likes and Comments Over Time")
+    plt.xlabel("Date")
+    plt.ylabel("Count")
+    plt.xticks(rotation=45)
+    plt.legend()
+    plt.grid(True)
+
+    plt.show()
+
+# 14. GRAPH 3 - REACH OVER TIME
+
+if 'Daily Total Reach' in social.columns:
+
+    plt.figure(figsize=(10,5))
+
+    plt.plot(
+        social['Date'],
+        social['Daily Total Reach'],
+        marker='o'
+    )
+
+    plt.title("Daily Social Media Reach")
+    plt.xlabel("Date")
+    plt.ylabel("Reach")
+    plt.xticks(rotation=45)
+    plt.grid(True)
+
+    plt.show()
+
+
+# 15. ENGAGEMENT CORRELATION MATRIX
+
+correlation_columns = [
+    'Daily Positive Feedback From Users - like',
+    'Daily Positive Feedback From Users - comment',
+    'Daily Page Engaged Users',
+    'Daily Total Reach',
+    'Daily Total Impressions'
+]
+
+# Select only columns available in dataset
+correlation_columns = [
+    col for col in correlation_columns
+    if col in social.columns
+]
+
+correlation = social[correlation_columns].corr()
+
+print("\n ENGAGEMENT CORRELATION MATRIX ")
+
+display(correlation.round(2))
+
+
+# 16. CORRELATION HEATMAP
+
+plt.figure(figsize=(9,6))
+
+sns.heatmap(
+    correlation,
+    annot=True,
+    cmap='coolwarm',
+    fmt='.2f'
+)
+
+plt.title("Social Media Engagement Correlation Matrix")
+plt.show()
+
+
+# 17. REACH VS ENGAGEMENT
+
+if ('Daily Total Reach' in social.columns and
+    'Daily Page Engaged Users' in social.columns):
+
+    plt.figure(figsize=(8,5))
+
+    sns.scatterplot(
+        data=social,
+        x='Daily Total Reach',
+        y='Daily Page Engaged Users'
+    )
+
+    plt.title("Reach vs Engagement")
+    plt.xlabel("Daily Reach")
+    plt.ylabel("Daily Engaged Users")
+
+    plt.show()
+
+# 18. FINAL SUMMARY
+
+
+print("\n")
+print("PRACTICAL 1 COMPLETE")
+print("")
+
+print("""
+Conclusion:
+The social media dataset was successfully loaded and
+explored using Python. Data cleaning was performed by
+checking missing values and duplicate records.
+
+Important social media metrics such as likes, comments,
+engagement, reach and impressions were analyzed.
+
+The 4 V's of Big Data - Volume, Velocity, Variety and
+Veracity were studied.
+
+Graphs and an engagement correlation matrix were created
+to understand relationships and patterns in the data.
+""")
+
+
+
+dataset:
+kaggle kernels pull salmaneunus/social-media-analysis-dataset-extracting-cleaning(TTL_PAGE.csv)
