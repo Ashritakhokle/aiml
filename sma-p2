@@ -1,0 +1,82 @@
+# ==========================================
+# SOCIAL MEDIA DATA PREPROCESSING
+# ==========================================
+
+# Step 1: Upload CSV file
+from google.colab import files
+uploaded = files.upload()
+
+# Step 2: Install emoji library
+!pip -q install emoji
+
+# Step 3: Import libraries
+import pandas as pd
+import re
+import emoji
+
+# Step 4: Load dataset
+filename = next(iter(uploaded))
+
+df = pd.read_csv(filename)
+
+print("Original Dataset:")
+print(df.head())
+
+# Step 5: Handle missing values
+if "Text" not in df.columns:
+    raise ValueError("CSV must contain a column named 'Text'.")
+
+df["Text"] = df["Text"].fillna("").astype(str)
+
+# Step 6: Remove empty posts
+df = df[df["Text"].str.strip() != ""]
+
+# Step 7: Remove duplicate posts
+df = df.drop_duplicates(subset=["Text"])
+
+# Step 8: Remove URLs
+df["Text"] = df["Text"].apply(
+    lambda x: re.sub(r"http\S+|www\S+|https\S+", "", x)
+)
+
+# Step 9: Convert emojis into text
+df["Text"] = df["Text"].apply(
+    lambda x: emoji.demojize(x)
+)
+
+# Step 10: Convert text to lowercase
+df["Text"] = df["Text"].str.lower()
+
+# Step 11: Remove special characters
+df["Text"] = df["Text"].apply(
+    lambda x: re.sub(r"[^a-z0-9\s:_-]", "", x)
+)
+
+# Step 12: Remove extra whitespace
+df["Text"] = df["Text"].apply(
+    lambda x: re.sub(r"\s+", " ", x).strip()
+)
+
+# Step 13: Remove very short or irrelevant posts
+df = df[df["Text"].str.len() > 5].copy()
+
+# Step 14: Reset index
+df = df.reset_index(drop=True)
+
+# Step 15: Save cleaned dataset
+df.to_csv("cleaned_social_media_data.csv", index=False)
+
+# Step 16: Display final results
+print("\n========== CLEANED DATASET ==========")
+print(df.head(10))
+
+print("\nTotal cleaned posts:", len(df))
+
+print("\nPre-processing completed successfully!")
+
+# Step 17: Download cleaned CSV
+files.download("cleaned_social_media_data.csv")
+
+
+dataset:
+kaggle kernels pull hgultekin/lexicon-based-sentiment-analysis-with-vader
