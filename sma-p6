@@ -1,0 +1,140 @@
+# Lab Assignment VI: Named Entity Recognition (NER)
+
+# Step 1: Install spaCy and its English model
+!pip -q install spacy
+!python -m spacy download en_core_web_sm -q
+
+# Step 2: Import libraries
+import pandas as pd
+import spacy
+import matplotlib.pyplot as plt
+from google.colab import files
+from io import BytesIO
+
+# Step 3: Upload the dataset
+print("Upload ner_social_media_dataset.csv")
+uploaded = files.upload()
+
+filename = next(iter(uploaded))
+df = pd.read_csv(BytesIO(uploaded[filename]))
+
+# Step 4: Display dataset
+if "post" not in df.columns:
+    raise ValueError("CSV must contain a column named 'post'.")
+
+df = df.dropna(subset=["post"])
+print("\nDataset preview:")
+print(df.head())
+print("\nTotal posts:", len(df))
+
+# Step 5: Load the pretrained NER model
+nlp = spacy.load("en_core_web_sm")
+
+# Step 6: Extract named entities
+results = []
+
+for post_id, post in enumerate(df["post"].astype(str), start=1):
+    doc = nlp(post)
+
+    for ent in doc.ents:
+        results.append({
+            "Post_ID": post_id,
+            "Social_Media_Post": post,
+            "Entity": ent.text,
+            "Entity_Label": ent.label_,
+            "Entity_Type": spacy.explain(ent.label_)
+        })
+
+# Step 7: Store extracted entities in a DataFrame
+columns = [
+    "Post_ID", "Social_Media_Post",
+    "Entity", "Entity_Label", "Entity_Type"
+]
+entities_df = pd.DataFrame(results, columns=columns)
+
+print("\n========== EXTRACTED ENTITIES ==========")
+
+if not entities_df.empty:
+    print(entities_df.to_string(index=False))
+else:
+    print("No entities detected.")
+
+# Step 8: Analyze entity frequency
+print("\n========== ENTITY TYPE FREQUENCY ==========")
+
+if not entities_df.empty:
+    counts = entities_df["Entity_Label"].value_counts()
+    print(counts)
+
+    counts.plot(kind="bar", figsize=(9, 5))
+    plt.title("Named Entity Type Distribution")
+    plt.xlabel("Entity Label")
+    plt.ylabel("Number of Entities")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.show()
+
+    # Display most frequently mentioned entities
+    print("\n========== TOP 10 MENTIONED ENTITIES ==========")
+    print(entities_df["Entity"].value_counts().head(10))
+
+# Step 9: Save and download results
+output_file = "ner_extracted_entities.csv"
+entities_df.to_csv(output_file, index=False)
+files.download(output_file)
+
+print("\nNER analysis completed successfully!")
+
+
+dataset:
+post
+Elon Musk announced a new product from Tesla in California.
+Apple launched the new iPhone in September in New York.
+Google organized an artificial intelligence event in London.
+Microsoft and OpenAI announced a partnership in San Francisco.
+Virat Kohli played a cricket match in Mumbai.
+Taylor Swift performed at a concert in Paris.
+Amazon introduced a new service in India.
+Sundar Pichai spoke at a technology event in California.
+Samsung launched a new Galaxy phone in Seoul.
+The United Nations held a climate conference in Geneva.
+Cristiano Ronaldo joined fans at a sports event in Riyadh.
+Meta announced new virtual reality products in California.
+Netflix released a new series at an event in Los Angeles.
+Ratan Tata visited a business conference in Mumbai.
+NASA announced a space mission from Florida.
+Adobe launched new creative software in London.
+Priyanka Chopra attended a film festival in Toronto.
+The World Health Organization held a public health meeting in Geneva.
+Sony introduced a new PlayStation console in Tokyo.
+Narendra Modi attended a technology summit in New Delhi.
+Infosys announced a new AI project in Bengaluru.
+BMW presented an electric car at an auto show in Munich.
+The Paris Olympics attracted athletes from many countries.
+YouTube creators discussed new video tools in Los Angeles.
+IBM hosted a cloud computing conference in New York.
+Ariana Grande released a new album in Los Angeles.
+The Indian Space Research Organisation announced a mission in Bengaluru.
+Nike launched new running shoes in Chicago.
+The Cannes Film Festival welcomed actors in France.
+Spotify introduced new music features in Stockholm.
+Mark Zuckerberg discussed social media at an event in San Jose.
+The European Union held a digital policy meeting in Brussels.
+Deloitte organized a business seminar in Pune.
+Reliance Industries announced a new project in Mumbai.
+The FIFA World Cup brought football fans to Qatar.
+Apple and Google discussed mobile security in California.
+Shah Rukh Khan attended a movie premiere in Dubai.
+The World Economic Forum hosted leaders in Davos.
+Hyundai revealed an electric vehicle in Seoul.
+The Indian Premier League began a cricket season in India.
+Canva introduced new design tools in Sydney.
+Wipro organized a technology workshop in Hyderabad.
+The Met Gala welcomed celebrities in New York.
+SpaceX launched a rocket from Florida.
+Puma released a new sports collection in Germany.
+The Grammy Awards celebrated musicians in Los Angeles.
+Paytm announced digital payment features in India.
+The World Wildlife Fund organized an environment event in Delhi.
+Intel presented new computer processors at a technology expo in Berlin.
+The Commonwealth Games brought athletes to Birmingham.
