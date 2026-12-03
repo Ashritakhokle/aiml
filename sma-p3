@@ -1,0 +1,192 @@
+# SOCIAL MEDIA DATA ANALYSIS
+
+# Step 1: Import libraries
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Step 2: Upload dataset
+from google.colab import files
+uploaded = files.upload()
+
+# Step 3: Read CSV file
+filename = list(uploaded.keys())[0]
+df = pd.read_csv(filename)
+
+# Step 4: Display basic information
+print("First 5 Records:")
+print(df.head())
+
+print("\nDataset Shape:")
+print(df.shape)
+
+print("\nColumn Names:")
+print(df.columns)
+
+# Step 5: Statistical summary
+print("\nStatistical Summary:")
+print(df.describe())
+
+# Step 6: Check missing values
+print("\nMissing Values:")
+print(df.isnull().sum())
+
+# Step 7: Check data types
+print("\nData Types:")
+print(df.dtypes)
+
+# Step 8: Analyze numerical columns
+#automatically identifies columns containing numerical data
+numeric_columns = df.select_dtypes(include='number').columns
+
+for col in numeric_columns:
+    print("\nAnalysis of:", col)
+    print("Mean:", df[col].mean())
+    print("Median:", df[col].median())
+    print("Minimum:", df[col].min())
+    print("Maximum:", df[col].max())
+
+# Step 9: Distribution of a numerical attribute
+#Create histogram
+if len(numeric_columns) > 0:
+    df[numeric_columns[0]].hist()
+    plt.title("Distribution of " + numeric_columns[0])
+    plt.xlabel(numeric_columns[0])
+    plt.ylabel("Frequency")
+    plt.show()
+
+# Step 10: Relationship between first two numerical attributes
+if len(numeric_columns) >= 2:
+    plt.scatter(df[numeric_columns[0]], df[numeric_columns[1]])
+    plt.xlabel(numeric_columns[0])
+    plt.ylabel(numeric_columns[1])
+    plt.title("Relationship between Numerical Attributes")
+    plt.show()
+
+# Step 11: Correlation analysis
+if len(numeric_columns) >= 2:
+    print("\nCorrelation Matrix:")
+    print(df[numeric_columns].corr())
+
+    plt.imshow(df[numeric_columns].corr(), cmap='coolwarm')
+    plt.colorbar()
+    plt.xticks(range(len(numeric_columns)), numeric_columns,
+               rotation=90)
+    plt.yticks(range(len(numeric_columns)), numeric_columns)
+    plt.title("Correlation Matrix")
+    plt.show()
+
+# Step 12: Analyze categorical data
+categorical_columns = df.select_dtypes(include='object').columns
+
+for col in categorical_columns:
+    print("\nFrequency of", col)
+    print(df[col].value_counts().head(10))
+
+# Step 13: Bar chart for first categorical column
+if len(categorical_columns) > 0:
+    df[categorical_columns[0]].value_counts().head(10).plot(kind='bar')
+    plt.title("Top Categories")
+    plt.xlabel(categorical_columns[0])
+    plt.ylabel("Count")
+    plt.show()
+
+dataset:
+social_media_engagement_dataset.csv (665.82 kB)
+
+
+
+
+
+# Install required library
+!pip install vaderSentiment -q
+
+# Import libraries
+import pandas as pd
+import matplotlib.pyplot as plt
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+
+# Create sample social media data
+data = {
+    "Post": [
+        "I absolutely love this new phone!",
+        "The product is amazing and works perfectly.",
+        "I am very happy with the service.",
+        "This is the best experience ever!",
+        "The new update is fantastic.",
+        "I really enjoyed using this app.",
+        "The service was okay.",
+        "The product is average.",
+        "Nothing special about this update.",
+        "It is fine, not too bad.",
+        "I hate this product.",
+        "The service was terrible.",
+        "This app is very slow and frustrating.",
+        "I am disappointed with the quality.",
+        "Worst experience ever."
+    ]
+}
+
+# Create DataFrame
+df = pd.DataFrame(data)
+
+# Initialize sentiment analyzer
+analyzer = SentimentIntensityAnalyzer()
+
+# Calculate sentiment score
+df["Compound Score"] = df["Post"].apply(
+    lambda x: analyzer.polarity_scores(x)["compound"]
+)
+
+# Classify sentiment
+def classify_sentiment(score):
+    if score >= 0.05:
+        return "Positive"
+    elif score <= -0.05:
+        return "Negative"
+    else:
+        return "Neutral"
+df["Sentiment"] = df["Compound Score"].apply(classify_sentiment)
+
+# Display analyzed posts
+print("Sentiment Analysis Results")
+print(df.to_string(index=False))
+
+# Count sentiment categories
+sentiment_counts = df["Sentiment"].value_counts()
+print("\nSentiment Distribution")
+print(sentiment_counts)
+
+# Graph 1: Sentiment Distribution Bar Chart
+plt.figure(figsize=(7, 5))
+sentiment_counts.plot(kind="bar")
+plt.title("Social Media Sentiment Distribution")
+plt.xlabel("Sentiment")
+plt.ylabel("Number of Posts")
+plt.xticks(rotation=0)
+plt.show()
+
+# Graph 2: Sentiment Distribution Pie Chart
+plt.figure(figsize=(6, 6))
+plt.pie(
+    sentiment_counts.values,
+    labels=sentiment_counts.index,
+    autopct="%1.1f%%",
+    startangle=90
+)
+plt.title("Percentage of Social Media Sentiments")
+plt.show()
+
+# Graph 3: Sentiment Score Distribution
+plt.figure(figsize=(8, 5))
+plt.hist(df["Compound Score"], bins=8)
+plt.title("Distribution of Sentiment Scores")
+plt.xlabel("Compound Sentiment Score")
+plt.ylabel("Number of Posts")
+plt.show()
+
+# Display final summary
+print("\nOverall Opinion of Users:")
+
+for sentiment, count in sentiment_counts.items():
+    percentage = (count / len(df)) * 100
+    print(f"{sentiment}: {count} posts ({percentage:.1f}%)")
