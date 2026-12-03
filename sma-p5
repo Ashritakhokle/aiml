@@ -1,0 +1,121 @@
+# Lab Assignment V: Topic Modeling using LDA
+
+import pandas as pd
+import re
+import matplotlib.pyplot as plt
+from google.colab import files
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.decomposition import LatentDirichletAllocation
+
+# Step 1: Upload CSV dataset
+uploaded = files.upload()
+
+filename = next(iter(uploaded))
+df = pd.read_csv(filename)
+
+print("Dataset loaded successfully!")
+print(df.head())
+print("\nDataset shape:", df.shape)
+
+# Step 2: Check and clean social media posts
+# The dataset must contain a column named 'post'
+if "post" not in df.columns:
+    raise ValueError("CSV must contain a column named 'post'.")
+
+df = df.dropna(subset=["post"])
+posts = df["post"].astype(str).tolist()
+
+def preprocess(text):
+    text = text.lower()
+    text = re.sub(r"http\S+|www\.\S+", "", text)
+    text = re.sub(r"[^a-z\s]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+clean_posts = [preprocess(post) for post in posts]
+
+# Step 3: Convert text into numerical features
+vectorizer = CountVectorizer(
+    stop_words="english",
+    max_df=0.95
+)
+dtm = vectorizer.fit_transform(clean_posts)
+
+# Step 4: Apply LDA topic modeling
+num_topics = 5
+
+lda = LatentDirichletAllocation(
+    n_components=num_topics,
+    random_state=42,
+    max_iter=30,
+    learning_method="batch"
+)
+
+lda.fit(dtm)
+
+# Step 5: Display major topics
+feature_names = vectorizer.get_feature_names_out()
+
+print("\n========== IDENTIFIED TOPICS ==========")
+
+for i, topic in enumerate(lda.components_):
+    top_indices = topic.argsort()[-8:][::-1]
+    top_words = [feature_names[j] for j in top_indices]
+    print(f"Topic {i + 1}: {', '.join(top_words)}")
+
+# Step 6: Assign a dominant topic to each post
+topic_probabilities = lda.transform(dtm)
+df["Dominant_Topic"] = topic_probabilities.argmax(axis=1) + 1
+df["Topic_Probability"] = topic_probabilities.max(axis=1).round(3)
+
+print("\n========== POST-WISE TOPIC ASSIGNMENT ==========")
+print(df[["post", "Dominant_Topic",
+          "Topic_Probability"]].to_string(index=False))
+
+# Step 7: Calculate topic frequency
+topic_counts = (
+    df["Dominant_Topic"]
+    .value_counts()
+    .reindex(range(1, num_topics + 1), fill_value=0)
+    .sort_index()
+)
+
+print("\n========== TOPIC FREQUENCY ==========")
+print(topic_counts)
+
+# Step 8: Visualize topic distribution
+plt.figure(figsize=(8, 5))
+topic_counts.plot(kind="bar")
+plt.title("Topic Distribution in Social Media Posts")
+plt.xlabel("Topic Number")
+plt.ylabel("Number of Posts")
+plt.xticks(rotation=0)
+plt.tight_layout()
+plt.show()
+
+# Step 9: Display top words for each topic
+topic_data = []
+for i, topic in enumerate(lda.components_):
+    top_indices = topic.argsort()[-8:][::-1]
+    topic_data.append({
+        "Topic": i + 1,
+        "Important_Words": ", ".join(
+            feature_names[j] for j in top_indices
+        ),
+        "Post_Count": int(topic_counts[i + 1])
+    })
+
+topic_df = pd.DataFrame(topic_data)
+print("\n========== TOPIC ANALYSIS ==========")
+print(topic_df.to_string(index=False))
+
+# Step 10: Save the results
+output_file = "topic_modeling_results.csv"
+df.to_csv(output_file, index=False)
+files.download(output_file)
+
+print("\nAnalysis completed successfully!")
+
+
+dataset
+https://www.kaggle.com/datasets/kashishparmar02/social-media-sentiments-analysis-dataset?utm_source=chatgpt.com
